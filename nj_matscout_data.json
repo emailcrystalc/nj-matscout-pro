@@ -1,0 +1,55 @@
+[
+  {
+    "id": "mason-cortacans",
+    "name": "Mason Cortacans",
+    "aliases": [
+      "Mason Corticans"
+    ],
+    "school": "Lawrence High School",
+    "schoolAliases": [
+      "Lawrence Senior",
+      "Lawrence Senior Boys Wrestling",
+      "Lawrence",
+      "Lawrence HS"
+    ],
+    "conference": "CVC Colonial",
+    "grade": "Fr.",
+    "weight": 126,
+    "region": "District 22",
+    "rankTier": 4,
+    "sos": 66,
+    "neutralIndex": 74,
+    "styleTags": [
+      "Pin Artist",
+      "Bonus-Point Machine"
+    ],
+    "notes": "Auto-updated via nj_matscout_updater.py",
+    "isSample": false,
+    "matches": []
+  },
+  {
+    "id": "allentown-dustin-wilson",
+    "name": "Dustin Wilson",
+    "aliases": [],
+    "school": "Allentown High School",
+    "schoolAliases": [
+      "Allentown",
+      "Allentown Boys Wrestling",
+      "Allentown HS"
+    ],
+    "conference": "CVC Colonial",
+    "grade": "So.",
+    "weight": 126,
+    "region": "District 22",
+    "rankTier": 3,
+    "sos": 65,
+    "neutralIndex": 70,
+    "styleTags": [
+      "CVC Opponent",
+      "2nd Place Ronald Bond"
+    ],
+    "notes": "Auto-updated via nj_matscout_updater.py",
+    "isSample": false,
+    "matches": []
+  }
+]
