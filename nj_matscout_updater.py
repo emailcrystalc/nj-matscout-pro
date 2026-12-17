@@ -15,12 +15,26 @@ import re
 import time
 from datetime import datetime
 from pathlib import Path
+from typing import List
 from playwright.sync_api import sync_playwright
 
 OUTPUT_FILE = Path("nj_matscout_data.json")
+TARGET_WEIGHTS = {120, 126, 132}
 
 # ---------------------------------------------------------------------------
-# 1. CONFIGURE YOUR WRESTLERS HERE
+# 1A. AUTO-DISCOVERY HUB URLS (Tournaments, Rankings, District/Team Results)
+# Paste any public Trackwrestling / FloWrestling / NJ.com results page here.
+# Every Sunday night, the script will discover ALL wrestlers at 120/126/132 lbs
+# and automatically add new ones to nj_matscout_data.json!
+# ---------------------------------------------------------------------------
+EVENT_URLS_TO_CRAWL = ["https://www.flowrestling.org","https://www.trackwrestling.com/TWHome.jsp"
+    # Examples (replace with the live URLs you want crawled weekly):
+    # "https://www.flowrestling.org/...",
+    # "https://www.trackwrestling.com/...",
+]
+
+# ---------------------------------------------------------------------------
+# 1B. INDIVIDUAL WRESTLERS TO ALWAYS KEEP (Core Scouting List)
 # Add any NJ wrestler you want to track. Put their public Trackwrestling or
 # FloWrestling profile URL in "source_url" whenever you have it.
 # ---------------------------------------------------------------------------
@@ -139,6 +153,73 @@ def scrape_match_rows(page, url: str, default_weight: int):
     return matches
 
 
+def make_wrestler_id(name: str, school: str) -> str:
+    """Create a stable ID from Name + School (never weight class, so bumps don't duplicate)."""
+    slug = re.sub(r"[^a-z0-9]+", "-", f"{school}-{name}".lower()).strip("-")
+    return slug or f"nj-{int(time.time())}"
+
+
+def discover_wrestlers_from_events(page, urls: List[str], existing_by_id: dict):
+    """
+    Crawls tournament/ranking/event pages and auto-adds any newly discovered
+    NJ wrestler competing at 120, 126, or 132 lbs.
+    """
+    discovered = 0
+    for url in urls:
+        if not url.strip():
+            continue
+        print(f"\n[Auto-Discover] Scanning event/hub page: {url}")
+        try:
+            page.goto(url, wait_until="domcontentloaded", timeout=30000)
+            page.wait_for_timeout(3500)
+            rows = []
+            for frame in page.frames:
+                try:
+                    rows.extend(frame.locator("tr").all_inner_texts())
+                except Exception:
+                    continue
+
+            for raw in rows:
+                line = " ".join(raw.split())
+                wt_match = re.search(r"\b(120|126|132)\b", line)
+                if not wt_match:
+                    continue
+                weight = int(wt_match.group(1))
+
+                # Look for "First Last (School)" or "First Last - School" patterns
+                name_match = re.search(r"([A-Z][a-z]+(?:\s+[A-Z][a-z'\-]+)+)\s*[\(\-]\s*([A-Za-z0-9\s\.\-&]+?)\)?(?:\s|$)", line)
+                if not name_match:
+                    continue
+                name = name_match.group(1).strip()
+                school = name_match.group(2).strip()
+                wid = make_wrestler_id(name, school)
+
+                if wid not in existing_by_id:
+                    existing_by_id[wid] = {
+                        "id": wid,
+                        "name": name,
+                        "aliases": [],
+                        "school": school,
+                        "schoolAliases": [],
+                        "conference": "NJ (Auto-Discovered)",
+                        "grade": "",
+                        "weight": weight,
+                        "region": "",
+                        "rankTier": 4,
+                        "sos": 65,
+                        "neutralIndex": 70,
+                        "styleTags": ["Auto-Discovered"],
+                        "notes": f"Auto-discovered from {url}",
+                        "isSample": False,
+                        "matches": [],
+                    }
+                    discovered += 1
+        except Exception as exc:
+            print(f"  -> Warning: could not crawl {url} ({exc})")
+        time.sleep(2.5)
+    print(f"[Auto-Discover] Added {discovered} new NJ wrestler(s) across 120/126/132 lbs.")
+
+
 def main():
     print("==============================================")
     print("  NJ MatScout Pro — Weekly Auto-Updater")
@@ -160,8 +241,15 @@ def main():
         )
         page = context.new_page()
 
+        # 1. Auto-discover new wrestlers from tournament/ranking hub URLs
+        if EVENT_URLS_TO_CRAWL:
+            discover_wrestlers_from_events(page, EVENT_URLS_TO_CRAWL, existing_by_id)
+
+        # 2. Update core tracked wrestlers
+        tracked_ids = set()
         for entry in WRESTLERS_TO_TRACK:
             w = {k: v for k, v in entry.items() if k != "source_url"}
+            tracked_ids.add(w["id"])
             url = entry.get("source_url", "").strip()
             print(f"\nChecking: {w['name']} ({w['school']})")
 
@@ -179,6 +267,11 @@ def main():
                 w["matches"] = existing_by_id.get(w["id"], {}).get("matches", [])
 
             output_wrestlers.append(w)
+
+        # 3. Keep all auto-discovered wrestlers in the output JSON
+        for wid, w in existing_by_id.items():
+            if wid not in tracked_ids:
+                output_wrestlers.append(w)
 
         browser.close()
 
