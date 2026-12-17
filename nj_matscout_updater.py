@@ -27,11 +27,11 @@ TARGET_WEIGHTS = {120, 126, 132}
 # Every Sunday night, the script will discover ALL wrestlers at 120/126/132 lbs
 # and automatically add new ones to nj_matscout_data.json!
 # ---------------------------------------------------------------------------
-EVENT_URLS_TO_CRAWL = ["https://www.flowrestling.org","https://www.trackwrestling.com/TWHome.jsp"
+EVENT_URLS_TO_CRAWL = ["https://www.njwrestlescout.com/weights/126?season=2026-2027"
     # Examples (replace with the live URLs you want crawled weekly):
     # "https://www.flowrestling.org/...",
     # "https://www.trackwrestling.com/...",
-]
+],
 
 # ---------------------------------------------------------------------------
 # 1B. INDIVIDUAL WRESTLERS TO ALWAYS KEEP (Core Scouting List)
