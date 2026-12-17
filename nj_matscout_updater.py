@@ -22,16 +22,15 @@ OUTPUT_FILE = Path("nj_matscout_data.json")
 TARGET_WEIGHTS = {120, 126, 132}
 
 # ---------------------------------------------------------------------------
-# 1A. AUTO-DISCOVERY HUB URLS (Tournaments, Rankings, District/Team Results)
-# Paste any public Trackwrestling / FloWrestling / NJ.com results page here.
-# Every Sunday night, the script will discover ALL wrestlers at 120/126/132 lbs
-# and automatically add new ones to nj_matscout_data.json!
+# 1A. AUTO-DISCOVERY HUB URLS (NJ WrestleScout 120 / 126 / 132 lb pages!)
+# Open njwrestlescout.com in your browser, go to the 120, 126, and 132 lb
+# rankings/roster pages, and paste those 3 EXACT URLs inside the quotes below.
 # ---------------------------------------------------------------------------
-EVENT_URLS_TO_CRAWL = ["https://www.njwrestlescout.com/weights/126?season=2026-2027"
-    # Examples (replace with the live URLs you want crawled weekly):
-    # "https://www.flowrestling.org/...",
-    # "https://www.trackwrestling.com/...",
-],
+EVENT_URLS_TO_CRAWL = [
+    "https://www.njwrestlescout.com",  # Replace with the exact 126 lb page URL
+    # "https://www.njwrestlescout.com/...",  # Paste exact 120 lb page URL here
+    # "https://www.njwrestlescout.com/...",  # Paste exact 132 lb page URL here
+]
 
 # ---------------------------------------------------------------------------
 # 1B. INDIVIDUAL WRESTLERS TO ALWAYS KEEP (Core Scouting List)
@@ -225,60 +224,4 @@ def main():
     print("  NJ MatScout Pro — Weekly Auto-Updater")
     print("==============================================")
 
-    existing_by_id = {}
-    if OUTPUT_FILE.exists():
-        try:
-            old_data = json.loads(OUTPUT_FILE.read_text(encoding="utf-8"))
-            existing_by_id = {w["id"]: w for w in old_data if "id" in w}
-        except Exception:
-            pass
-
-    output_wrestlers = []
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        context = browser.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-        )
-        page = context.new_page()
-
-        # 1. Auto-discover new wrestlers from tournament/ranking hub URLs
-        if EVENT_URLS_TO_CRAWL:
-            discover_wrestlers_from_events(page, EVENT_URLS_TO_CRAWL, existing_by_id)
-
-        # 2. Update core tracked wrestlers
-        tracked_ids = set()
-        for entry in WRESTLERS_TO_TRACK:
-            w = {k: v for k, v in entry.items() if k != "source_url"}
-            tracked_ids.add(w["id"])
-            url = entry.get("source_url", "").strip()
-            print(f"\nChecking: {w['name']} ({w['school']})")
-
-            if url:
-                try:
-                    scraped = scrape_match_rows(page, url, w["weight"])
-                    w["matches"] = scraped
-                    print(f"  -> Found {len(scraped)} match row(s).")
-                except Exception as exc:
-                    print(f"  -> Warning: could not scrape {url} ({exc}). Keeping previous matches.")
-                    w["matches"] = existing_by_id.get(w["id"], {}).get("matches", [])
-                time.sleep(2.5)
-            else:
-                print("  -> No source_url set yet (keeping existing/empty match list).")
-                w["matches"] = existing_by_id.get(w["id"], {}).get("matches", [])
-
-            output_wrestlers.append(w)
-
-        # 3. Keep all auto-discovered wrestlers in the output JSON
-        for wid, w in existing_by_id.items():
-            if wid not in tracked_ids:
-                output_wrestlers.append(w)
-
-        browser.close()
-
-    OUTPUT_FILE.write_text(json.dumps(output_wrestlers, indent=2), encoding="utf-8")
-    print(f"\nDone! Saved {len(output_wrestlers)} wrestler(s) to {OUTPUT_FILE.resolve()}")
-    print(f"Updated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-
-
-if __name__ == "__main__":
-    main()
+    existing_by_
