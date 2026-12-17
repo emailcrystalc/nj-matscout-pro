@@ -27,7 +27,7 @@ TARGET_WEIGHTS = {120, 126, 132}
 # rankings/roster pages, and paste those 3 EXACT URLs inside the quotes below.
 # ---------------------------------------------------------------------------
 EVENT_URLS_TO_CRAWL = [
-    "https://www.njwrestlescout.com",  # Replace with the exact 126 lb page URL
+    "https://www.njwrestlescout.com/weights/126?season=2026-2027",  # Replace with the exact 126 lb page URL
     # "https://www.njwrestlescout.com/...",  # Paste exact 120 lb page URL here
     # "https://www.njwrestlescout.com/...",  # Paste exact 132 lb page URL here
 ]
